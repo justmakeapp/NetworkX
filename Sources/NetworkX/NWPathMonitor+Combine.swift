@@ -61,7 +61,7 @@ public extension NWPathMonitor {
             self.queue = queue
         }
 
-        public func receive<S>(subscriber: S) where S: Subscriber, Never == S.Failure, NWPath.Status == S.Input {
+        public func receive<S: Subscriber>(subscriber: S) where Never == S.Failure, NWPath.Status == S.Input {
             let subscription = NetworkStatusSubscription(
                 subscriber: subscriber,
                 monitor: monitor,
