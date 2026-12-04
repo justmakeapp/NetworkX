@@ -14,7 +14,10 @@ private protocol NetworkStatusReceiver: AnyObject, Sendable {
 }
 
 public extension NWPathMonitor {
-    final class NetworkStatusSubscription<S: Subscriber>: Subscription, NetworkStatusReceiver, @unchecked Sendable where S.Input == NWPath.Status {
+    /// `@unchecked Sendable`: it holds only `let`s, and the subscriber receives values
+    /// only from `monitor`'s handler, which runs on `queue`.
+    final class NetworkStatusSubscription<S: Subscriber>: Subscription, NetworkStatusReceiver,
+        @unchecked Sendable where S.Input == NWPath.Status {
         private let subscriber: S?
 
         private let monitor: NWPathMonitor
