@@ -9,8 +9,15 @@ import Network
 
 // MARK: - NWPathMonitor Subscription
 
+private protocol NetworkStatusReceiver: AnyObject, Sendable {
+    func receive(_ status: NWPath.Status)
+}
+
 public extension NWPathMonitor {
-    class NetworkStatusSubscription<S: Subscriber>: Subscription where S.Input == NWPath.Status {
+    /// `@unchecked Sendable`: it holds only `let`s, and the subscriber receives values
+    /// only from `monitor`'s handler, which runs on `queue`.
+    final class NetworkStatusSubscription<S: Subscriber>: Subscription, NetworkStatusReceiver,
+        @unchecked Sendable where S.Input == NWPath.Status {
         private let subscriber: S?
 
         private let monitor: NWPathMonitor
@@ -27,13 +34,16 @@ public extension NWPathMonitor {
         }
 
         public func request(_: Subscribers.Demand) {
-            monitor.pathUpdateHandler = { [weak self] path in
-                guard let self else { return }
-
-                _ = self.subscriber?.receive(path.status)
+            // A non-generic reference, so the handler doesn't capture `S`'s metatype.
+            monitor.pathUpdateHandler = { [weak receiver = self as any NetworkStatusReceiver] path in
+                receiver?.receive(path.status)
             }
 
             monitor.start(queue: queue)
+        }
+
+        func receive(_ status: NWPath.Status) {
+            _ = subscriber?.receive(status)
         }
 
         public func cancel() {
